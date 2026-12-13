@@ -132,10 +132,18 @@ export default function SignInPage() {
     document.cookie = `insforge_redirect=${redirect}; path=/; max-age=600; SameSite=Lax`;
     // Mark this as a SIGN-IN so the callback can refuse brand-new accounts.
     document.cookie = `insforge_intent=signin; path=/; max-age=600; SameSite=Lax`;
-    const { data, error } = await insforge.auth.signInWithOAuth(provider as any, {
-      redirectTo: `${window.location.origin}/api/auth/callback`,
-      skipBrowserRedirect: true,
-    });
+    let data: any = null;
+    let error: any = null;
+    for (let attempt = 1; attempt <= 3; attempt++) {
+      const result = await insforge.auth.signInWithOAuth(provider as any, {
+        redirectTo: `${window.location.origin}/api/auth/callback`,
+        skipBrowserRedirect: true,
+      });
+      data = result.data;
+      error = result.error;
+      if (!error) break;
+      if (attempt < 3) await new Promise(resolve => setTimeout(resolve, 2000 * attempt));
+    }
     if (error) {
       setError(error.message);
       setOauthLoading(null);
